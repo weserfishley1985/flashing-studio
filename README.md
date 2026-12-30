@@ -11,3 +11,7 @@ Draw custom metal flashing profiles, import sketches and export dimensioned PDF 
 ## Contributing
 
 Extract the archive in a separate working folder. With Node 24, run `npm install` and `npm run build`. Test the rebuilt index.html and submit it along with the updated source archive in a pull request. Keep customer drawings and project files out of this public repository. GitHub Pages publishes the root of main.
+
+## GitHub Pages
+
+In Settings → Pages, use **Deploy from a branch**, select `main` and choose `/ (root)`. Keep `index.html` and `.nojekyll` at the repository root. GitHub publishes the prebuilt app when changes land on main. The custom publishing workflow stays disabled.
