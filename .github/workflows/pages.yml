@@ -12,7 +12,7 @@ permissions:
   id-token: write
 jobs:
   publish:
-    runs-on: ubuntu-24.04-arm
+    runs-on: windows-latest
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -22,8 +22,8 @@ jobs:
           persist-credentials: false
       - name: Prepare standalone site
         run: |
-          mkdir site
-          cp index.html site/
+          New-Item -ItemType Directory -Path site
+          Copy-Item -LiteralPath index.html -Destination site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
