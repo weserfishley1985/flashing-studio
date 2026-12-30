@@ -10,9 +10,12 @@ permissions:
   contents: read
   pages: write
   id-token: write
+concurrency:
+  group: flashing-studio-pages
+  cancel-in-progress: false
 jobs:
   publish:
-    runs-on: windows-latest
+    runs-on: ubuntu-slim
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -22,10 +25,20 @@ jobs:
           persist-credentials: false
       - name: Prepare standalone site
         run: |
-          New-Item -ItemType Directory -Path site
-          Copy-Item -LiteralPath index.html -Destination site/
+          mkdir site
+          cp index.html site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
       - uses: actions/deploy-pages@v4
         id: deploy
+      - name: Verify public site without credentials
+        run: |
+          for attempt in {1..12}; do
+            if curl -fsSL --max-time 20 https://weserfishley1985.github.io/flashing-studio/ -o public.html && cmp -s public.html site/index.html; then
+              echo "Public app matches this release."
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1
