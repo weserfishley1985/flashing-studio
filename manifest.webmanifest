@@ -1,0 +1,10 @@
+{
+ "id":"./","start_url":"./","scope":"./","display":"standalone",
+ "name":"Flashing Studio","short_name":"Flashing Studio",
+ "description":"Draw, dimension and print custom flashing profiles.",
+ "theme_color":"#101011","background_color":"#101011",
+ "icons":[
+  {"src":"icon-192.png","sizes":"192x192","type":"image/png"},
+  {"src":"icon-512.png","sizes":"512x512","type":"image/png"}
+ ]
+}
