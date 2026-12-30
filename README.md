@@ -4,6 +4,8 @@
 
 Draw custom metal flashing profiles, import sketches and export dimensioned PDF sheets. Click point to point on the grid, finish the drawing and adjust the lengths and angles. The app keeps the latest draft in this browser when storage is available. Use Save project to keep an editable copy. No account or installation is required.
 
+Open **Export PDF** to preview the Taylor Metal sheet. New jobs start with four details per letter-size page. Choose **One drawing** for a full landscape detail. Set hem returns and stretch-out under **Hems & S.O.** and check job information under **Sheet**. Use **Layout** to adjust scale, flip dimensions or label kicks and right angles. Drag dimensions or callouts in the preview without changing the part geometry. Save the project to keep those changes. Download the vector PDF and print at actual size (100%). Hem spacing is schematic and nominal stretch-out sums legs and returns before shop allowances.
+
 **Review every dimension, bend, hem direction and stretch-out before fabrication.** Automatic tracing and handwritten measurement recognition are experimental. Some values are inferred.
 
 [Detailed instructions](README.txt) · [App and editable source archive](Flashing-Studio-Public.zip)
