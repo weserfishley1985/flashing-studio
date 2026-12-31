@@ -1,0 +1,70 @@
+name: Check packaged Android app
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/android-check.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Get the last successful Android preview from main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow flashing-android.yml --branch main --event push --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "Testing build $run"
+          gh run download "$run" --repo "$GITHUB_REPOSITORY" --name Flashing-Studio-Android
+          sha256sum Flashing-Studio-Android.apk
+      - name: Start a fresh Android 15 emulator
+        run: |
+          set -eu
+          image='system-images;android-35;google_apis;x86_64'
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sdkmanager --install 'emulator' "$image" > "$RUNNER_TEMP/sdk.log" || { tail -c 1200 "$RUNNER_TEMP/sdk.log"; exit 1; }
+          echo no | avdmanager create avd -n studio --device pixel_6 --package "$image"
+          adb start-server
+          # Run as the runner user with the existing KVM device group for this process only.
+          sudo -u "$USER" -g "$(stat -c '%G' /dev/kvm)" env HOME="$HOME" ANDROID_HOME="$ANDROID_HOME" "$ANDROID_HOME/emulator/emulator" -avd studio -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -camera-back none > "$RUNNER_TEMP/phone.log" 2>&1 &
+          for n in $(seq 1 100); do
+            if adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then exit 0; fi
+            sleep 3
+          done
+          tail -50 "$RUNNER_TEMP/phone.log"
+          exit 1
+      - name: Install and open the exact APK offline
+        run: |
+          set -eu
+          adb shell input keyevent 82
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb install Flashing-Studio-Android.apk
+          adb shell am start -W -n com.taylormetal.flashingstudio.preview/com.taylormetal.flashingstudio.StudioActivity
+          for n in $(seq 1 12); do
+            adb shell uiautomator dump /sdcard/studio.xml >/dev/null || true
+            adb exec-out cat /sdcard/studio.xml > screen.xml || true
+            if grep -qi 'Open project' screen.xml && grep -Eqi 'Draw on grid|Take photo|Select files|Upload|Choose file|Finish drawing' screen.xml; then
+              echo "Offline start passed"
+              grep -Eo '(text|content-desc)="[^"]+"' screen.xml | head -45
+              exit 0
+            fi
+            sleep 2
+          done
+          head -c 2500 screen.xml
+          adb logcat -d -s AndroidRuntime chromium | tail -35
+          exit 1
+      - name: Save test screen
+        if: always()
+        run: adb exec-out screencap -p > Android.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-screen
+          path: Android.png
+          retention-days: 7
+
