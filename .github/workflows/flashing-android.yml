@@ -1,0 +1,50 @@
+name: Flashing Studio Android preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - '.github/workflows/flashing-android.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+          cache-disabled: true
+      - name: Package the offline app
+        working-directory: android
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Check signature, manifest and bundled studio
+        run: |
+          set -euo pipefail
+          cp android/app/build/outputs/apk/debug/app-debug.apk Flashing-Studio-Android.apk
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify --verbose --print-certs Flashing-Studio-Android.apk
+          "$tools/aapt" dump badging Flashing-Studio-Android.apk > "$RUNNER_TEMP/manifest.txt"
+          grep "package: name='com.taylormetal.flashingstudio.preview'" "$RUNNER_TEMP/manifest.txt"
+          grep 'launchable-activity:' "$RUNNER_TEMP/manifest.txt"
+          unzip -p Flashing-Studio-Android.apk assets/index.html | sed 's|<script src="android.js"></script>||' | cmp - index.html
+          unzip -p Flashing-Studio-Android.apk assets/android.js | cmp - android/app/src/main/assets/android.js
+          sha256sum Flashing-Studio-Android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Flashing-Studio-Android
+          path: Flashing-Studio-Android.apk
+          if-no-files-found: error
+          retention-days: 30
+

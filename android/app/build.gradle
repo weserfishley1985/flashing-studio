@@ -1,0 +1,49 @@
+plugins { id 'com.android.application' version '8.9.2' }
+
+android {
+    namespace 'com.taylormetal.flashingstudio'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.taylormetal.flashingstudio'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+    }
+    buildTypes {
+        debug {
+            applicationIdSuffix '.preview'
+            versionNameSuffix '-preview'
+            debuggable false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/studio/assets')
+    sourceSets.main.res.srcDir layout.buildDirectory.dir('generated/studio/res')
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.15.0'
+    implementation 'androidx.webkit:webkit:1.12.1'
+}
+
+// Always package the exact web release from the repository root.
+def bundleStudio = tasks.register('bundleStudio', Sync) {
+    into layout.buildDirectory.dir('generated/studio')
+    from('../../index.html') { into 'assets' }
+    from('../../icon-512.png') {
+        into 'res/drawable-nodpi'
+        rename { 'studio.png' }
+    }
+    doLast {
+        def page = layout.buildDirectory.file('generated/studio/assets/index.html').get().asFile
+        assert page.length() > 1000000
+        def html = page.getText('UTF-8')
+        page.setText(html.replace('<head>', '<head><script src="android.js"></script>'), 'UTF-8')
+    }
+}
+tasks.named('preBuild').configure { dependsOn(bundleStudio) }
+
