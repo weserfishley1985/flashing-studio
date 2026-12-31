@@ -1,23 +1,29 @@
 name: Check packaged Android app
 on:
   workflow_dispatch:
-  push:
+  workflow_run:
+    workflows: ['Flashing Studio Android preview']
     branches: [main]
-    paths: ['.github/workflows/android-check.yml']
+    types: [completed]
 permissions:
   actions: read
   contents: read
 jobs:
   phone:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Get the last successful Android preview from main
         env:
           GH_TOKEN: ${{ github.token }}
+          APK_RUN: ${{ github.event.workflow_run.id }}
         run: |
           set -eu
-          run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow flashing-android.yml --branch main --event push --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          run=$APK_RUN
+          if [[ -z "$run" ]]; then
+            run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow flashing-android.yml --branch main --event push --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          fi
           echo "Testing build $run"
           gh run download "$run" --repo "$GITHUB_REPOSITORY" --name Flashing-Studio-Android
           sha256sum Flashing-Studio-Android.apk

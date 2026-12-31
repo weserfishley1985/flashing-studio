@@ -38,7 +38,16 @@ jobs:
           "$tools/aapt" dump badging Flashing-Studio-Android.apk > "$RUNNER_TEMP/manifest.txt"
           grep "package: name='com.taylormetal.flashingstudio.preview'" "$RUNNER_TEMP/manifest.txt"
           grep 'launchable-activity:' "$RUNNER_TEMP/manifest.txt"
-          unzip -p Flashing-Studio-Android.apk assets/index.html | sed 's|<script src="android.js"></script>||' | cmp - index.html
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          original = Path('index.html').read_bytes()
+          bridge = b'<script src="android.js"></script>'
+          with ZipFile('Flashing-Studio-Android.apk') as apk:
+              page = apk.read('assets/index.html')
+          assert page.count(bridge) == 1
+          assert page == original.replace(b'<head>', b'<head>' + bridge, 1)
+          PY
           unzip -p Flashing-Studio-Android.apk assets/android.js | cmp - android/app/src/main/assets/android.js
           sha256sum Flashing-Studio-Android.apk
       - uses: actions/upload-artifact@v4

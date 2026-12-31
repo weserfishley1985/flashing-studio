@@ -9,6 +9,7 @@ import android.provider.MediaStore;
 import android.util.Base64;
 import android.webkit.*;
 import android.widget.Toast;
+import android.widget.FrameLayout;
 import androidx.core.content.FileProvider;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -36,8 +37,10 @@ public final class StudioActivity extends Activity {
         super.onCreate(state);
         web = new WebView(this);
         web.setBackgroundColor(0xff101011);
-        setContentView(web);
-        ViewCompat.setOnApplyWindowInsetsListener(web, (view, window) -> {
+        FrameLayout frame = new FrameLayout(this);
+        frame.addView(web);
+        setContentView(frame);
+        ViewCompat.setOnApplyWindowInsetsListener(frame, (view, window) -> {
             int mask = WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout();
             androidx.core.graphics.Insets i = window.getInsets(mask);
             view.setPadding(i.left, i.top, i.right, i.bottom);
