@@ -9,8 +9,8 @@ permissions:
   contents: read
 jobs:
   phone:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - name: Get the last successful Android preview from main
         env:
@@ -37,15 +37,19 @@ jobs:
           "$ANDROID_HOME/emulator/emulator" -list-avds
           test -f "$ANDROID_AVD_HOME/studio.avd/config.ini"
           adb start-server
-          # Fall back to software emulation without modifying host permissions.
+          # Limit KVM use to the test user on the disposable GitHub-hosted VM.
+          if [[ -c /dev/kvm && ! -w /dev/kvm ]]; then
+            command -v setfacl >/dev/null || sudo -n apt-get install -y --no-install-recommends acl || true
+            sudo -n setfacl -m "u:$(id -u):rw" /dev/kvm || true
+          fi
           accel=auto
           if ! test -w /dev/kvm; then accel=off; export ANDROID_I_WANT_MY_TCG=yes; fi
           echo "Acceleration: $accel"
           "$ANDROID_HOME/emulator/emulator" -no-metrics -accel "$accel" -cores 2 -memory 2048 -skin 540x1080 -avd studio -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -feature -Vulkan -camera-back none > "$RUNNER_TEMP/phone.log" 2>&1 &
           pid=$!
-          for n in $(seq 1 295); do
+          for n in $(seq 1 400); do
             kill -0 "$pid" 2>/dev/null || break
-            if timeout 6 adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then exit 0; fi
+            if timeout 6 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' | grep -qx 1 && adb shell service check package | grep -q ': found'; then exit 0; fi
             sleep 3
           done
           tail -50 "$RUNNER_TEMP/phone.log"
@@ -53,18 +57,36 @@ jobs:
       - name: Install and open the exact APK offline
         run: |
           set -eu
-          adb shell input keyevent 82
-          adb shell wm density 220
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard || adb shell input keyevent 82
+          adb shell wm size 720x1480
+          adb shell wm density 260
+          adb shell settings put system screen_off_timeout 1800000
+          adb shell cmd connectivity airplane-mode enable
           adb shell svc wifi disable
-          adb shell svc data disable
+          # Some images do not implement cellular service.
+          if adb shell service check phone | grep -q ': found'; then adb shell svc data disable; fi
+          adb shell settings get global airplane_mode_on | tr -d '\r' | grep -qx 1
           adb install Flashing-Studio-Android.apk
+          adb shell pm path com.taylormetal.flashingstudio.preview
           adb shell am start -W -n com.taylormetal.flashingstudio.preview/com.taylormetal.flashingstudio.StudioActivity
-          for n in $(seq 1 12); do
+          for n in $(seq 1 20); do
             adb shell uiautomator dump /sdcard/studio.xml >/dev/null || true
             adb exec-out cat /sdcard/studio.xml > screen.xml || true
             if grep -qi 'Open project' screen.xml && grep -Eqi 'Draw on grid|Take photo|Select files|Upload|Choose file|Finish drawing' screen.xml; then
               echo "Offline start passed"
               grep -Eo '(text|content-desc)="[^"]+"' screen.xml | head -45
+              adb exec-out screencap -p > Launch.png
+              # Touch three points on the portrait grid and record the resulting profile.
+              adb shell input tap 140 370
+              sleep 1
+              adb shell input tap 140 590
+              sleep 1
+              adb shell input tap 520 590
+              sleep 2
+              adb shell uiautomator dump /sdcard/points.xml >/dev/null || true
+              adb exec-out cat /sdcard/points.xml > points.xml || true
+              grep -Eo '(text|content-desc)="[^"]+"' points.xml | head -50
               exit 0
             fi
             sleep 2
@@ -79,5 +101,7 @@ jobs:
         if: always()
         with:
           name: Android-screen
-          path: Android.png
+          path: |
+            Launch.png
+            Android.png
           retention-days: 7
