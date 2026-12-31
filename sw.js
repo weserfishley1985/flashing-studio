@@ -1,6 +1,6 @@
 const root=self.registration.scope
 const prefix='flashing-studio-'+root+'-'
-const version=prefix+'ae1c47101a3043e0'
+const version=prefix+'62aea3181cb2c287'
 const assets=['index.html','manifest.webmanifest','icon-192.png','icon-512.png'].map(f=>new URL(f,root).href)
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(version)
