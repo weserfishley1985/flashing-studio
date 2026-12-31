@@ -39,9 +39,9 @@ jobs:
           adb start-server
           # Fall back to software emulation without modifying host permissions.
           accel=auto
-          if ! test -w /dev/kvm; then accel=off; fi
+          if ! test -w /dev/kvm; then accel=off; export ANDROID_I_WANT_MY_TCG=yes; fi
           echo "Acceleration: $accel"
-          "$ANDROID_HOME/emulator/emulator" -accel "$accel" -cores 2 -memory 2048 -skin 540x1080 -avd studio -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -camera-back none > "$RUNNER_TEMP/phone.log" 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -no-metrics -accel "$accel" -cores 2 -memory 2048 -skin 540x1080 -avd studio -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -feature -Vulkan -camera-back none > "$RUNNER_TEMP/phone.log" 2>&1 &
           pid=$!
           for n in $(seq 1 295); do
             kill -0 "$pid" 2>/dev/null || break
