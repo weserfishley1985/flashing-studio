@@ -93,7 +93,20 @@ jobs:
               adb shell uiautomator dump /sdcard/points.xml >/dev/null || true
               adb exec-out cat /sdcard/points.xml > points.xml || true
               grep -Eo '(text|content-desc)="[^"]+"' points.xml | head -50
-              exit 0
+              grep -Eq '1 · [0-9.]+ in' points.xml
+              grep -Eq '2 · [0-9.]+ in' points.xml
+              adb exec-out screencap -p > Drawing.png
+              # Open the Android document picker, without writing or replacing a file.
+              adb shell input tap 566 165
+              for attempt in $(seq 1 10); do
+                sleep 1
+                if adb shell dumpsys activity activities | grep -Ei 'ResumedActivity.*documentsui' >/dev/null; then
+                  echo 'Native save picker opened'
+                  sleep 1
+                  exit 0
+                fi
+              done
+              exit 1
             fi
             sleep 2
           done
@@ -109,5 +122,6 @@ jobs:
           name: Android-screen
           path: |
             Launch.png
+            Drawing.png
             Android.png
           retention-days: 7

@@ -1,6 +1,15 @@
 // The system WebView has no browser download manager for in-memory URLs.
 // Forward only a requested export to the local save dialog.
 (() => {
+  // Make dimensions legible over both the dark grid and a light imported sketch.
+  const style = document.createElement('style')
+  style.textContent = `
+    .sketchboard > svg text {
+      fill: #fff; stroke: #14151b; stroke-width: 4px; stroke-linejoin: round;
+      paint-order: stroke fill; font-size: 13px; font-weight: 600; pointer-events: none;
+    }
+  `
+  document.head.appendChild(style)
   const links = new Map()
   const create = URL.createObjectURL.bind(URL)
   const revoke = URL.revokeObjectURL.bind(URL)
